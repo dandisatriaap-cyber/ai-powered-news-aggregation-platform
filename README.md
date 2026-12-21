@@ -153,3 +153,5 @@ python -m pip install -r requirements.txt
 
 The downloader is a user-triggered tool, not a background crawler. It does not attempt to bypass logins, paywalls, DRM, platform restrictions or access controls.
 
+Newspaper4k is used to extract article metadata and discover image URL references from selected news articles. It does not download or grant reuse rights for publisher images. The extractor uses the project's SSRF protections; still review source URLs and publisher terms.
+
