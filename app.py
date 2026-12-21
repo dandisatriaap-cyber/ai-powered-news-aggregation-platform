@@ -9,6 +9,7 @@ from src.ingest import refresh_all_feeds
 from src.intelligence import analyze_news, analyze_sector_impact, build_watchlist
 from src.summarizer import summarize_text
 from src.media_library import search_commons_media, search_youtube_videos, download_commons_batch
+from src.multisource_search import search_global_news, search_x_posts, expand_news_query
 
 st.set_page_config(page_title="NewsScope | Global Affairs Intelligence", page_icon="🌐", layout="wide")
 init_db()
@@ -304,4 +305,116 @@ with tab_media:
         "CC0, Public Domain, CC BY and CC BY-SA licenses; verify each file's license and attribution "
         "before reuse. Other government media portals can be added as separate adapters after their "
         "download and reuse terms are checked."
+    )
+
+
+    st.divider()
+    st.subheader("🌐 Multi-Source Search")
+    st.write(
+        "Search news publishers worldwide and public X posts from one place. "
+        "Results preserve original source links; publisher and social-platform media are not copied."
+    )
+    multi_query = st.text_input(
+        "Specific topic / event",
+        value="Canada farmers US",
+        key="multi_source_query",
+        help="Use concrete entities and sectors, e.g. Canada farmers US, Canadian dairy tariffs, Alberta beef exports, CUSMA agriculture.",
+    )
+    range_col, count_col = st.columns(2)
+    with range_col:
+        news_range = st.selectbox("News date range", ["7d", "30d", "90d"], index=1, key="multi_news_range")
+    with count_col:
+        result_limit = st.slider("Results per source", 10, 50, 25, 5, key="multi_result_limit")
+    if st.button("Search news + X + media references", type="primary", key="run_multisource_search"):
+        st.session_state["multi_news_results"] = []
+        st.session_state["multi_x_results"] = []
+        st.session_state["multi_commons_results"] = []
+        st.session_state["multi_search_errors"] = []
+        try:
+            st.session_state["multi_news_results"] = search_global_news(multi_query, result_limit, news_range)
+        except Exception as exc:
+            st.session_state["multi_search_errors"].append(f"GDELT/news: {exc}")
+        try:
+            st.session_state["multi_x_results"] = search_x_posts(multi_query, result_limit, "all")
+        except Exception as exc:
+            st.session_state["multi_search_errors"].append(f"X: {exc}")
+        # Commons often indexes captions/titles better with several sector-specific variants.
+        commons_queries = [multi_query]
+        lowered = multi_query.lower()
+        if "farmer" in lowered or "agriculture" in lowered:
+            commons_queries.extend(["Canadian agriculture", "Canadian farmers", "Canada farming"])
+        commons_seen = set()
+        for commons_query in commons_queries:
+            try:
+                for row in search_commons_media(commons_query, "image", min(result_limit, 40)):
+                    if row["page_url"] not in commons_seen:
+                        st.session_state["multi_commons_results"].append(row)
+                        commons_seen.add(row["page_url"])
+            except Exception as exc:
+                st.session_state["multi_search_errors"].append(f"Wikimedia Commons ({commons_query}): {exc}")
+    expanded = expand_news_query(multi_query)
+    st.caption(f"Search expansion used for news indexing: {expanded}")
+    for err in st.session_state.get("multi_search_errors", []):
+        st.warning(err)
+    news_results = st.session_state.get("multi_news_results", [])
+    x_results = st.session_state.get("multi_x_results", [])
+    commons_results = st.session_state.get("multi_commons_results", [])
+    if news_results or x_results or commons_results:
+        st.markdown(
+            f"**Found:** {len(news_results)} news articles · {len(x_results)} X posts · "
+            f"{len(commons_results)} eligible Commons images"
+        )
+    if news_results:
+        with st.expander(f"📰 News publishers ({len(news_results)})", expanded=True):
+            for item in news_results:
+                with st.container(border=True):
+                    st.markdown(f"**{item['title']}**")
+                    st.caption(f"{item['publisher']} · {item['published_at']} · {item['source_country']} · {item['language']}")
+                    st.link_button("Open original article ↗", item["url"], key="multi_news_" + str(abs(hash(item["url"]))))
+                    if item.get("image_url"):
+                        st.caption("Publisher article image reference (not downloaded; reuse rights must be checked).")
+                        st.image(item["image_url"], width=260)
+    if x_results:
+        with st.expander(f"𝕏 Public posts ({len(x_results)})", expanded=True):
+            for item in x_results:
+                with st.container(border=True):
+                    st.write(item["title"])
+                    st.caption(f"{item['author_name']} {item['publisher']} · {item['published_at']} · {item['media_types'] or 'No attached media metadata'}")
+                    st.link_button("Open original X post ↗", item["url"], key="multi_x_" + str(abs(hash(item["url"]))))
+                    if item.get("preview_image"):
+                        st.image(item["preview_image"], width=220)
+    if commons_results:
+        with st.expander(f"🖼️ Reusable Commons images ({len(commons_results)})", expanded=True):
+            labels = {
+                f"{i+1}. {item['title']} · {item['license']}": i
+                for i, item in enumerate(commons_results)
+            }
+            selected_multi_images = st.multiselect(
+                "Select eligible images for batch download",
+                list(labels.keys()),
+                key="multi_selected_commons",
+            )
+            for item in commons_results[:15]:
+                st.markdown(f"- **{item['title']}** · {item['license']} · [license/source]({item['page_url']})")
+            if selected_multi_images and st.button("Download selected Commons images + attribution", key="multi_download_commons"):
+                selected_items = [commons_results[labels[label]] for label in selected_multi_images]
+                try:
+                    archive_path = download_commons_batch(selected_items)
+                    with open(archive_path, "rb") as archive_file:
+                        st.download_button(
+                            "Download media ZIP + attribution manifest",
+                            data=archive_file.read(),
+                            file_name=Path(archive_path).name,
+                            mime="application/zip",
+                            key="multi_download_commons_zip",
+                        )
+                except Exception as exc:
+                    st.error(f"Commons batch download failed: {exc}")
+    if not (news_results or x_results or commons_results) and not st.session_state.get("multi_search_errors"):
+        st.caption("Enter a topic and run the multi-source search to see results.")
+    st.info(
+        "Source boundaries: GDELT returns publisher article links and image references, not permission to reuse publisher media. "
+        "X search returns public-post metadata and original links; attached media is not bulk-downloaded. "
+        "Only eligible Wikimedia Commons assets are currently downloadable with attribution manifests. "
+        "X search requires X_BEARER_TOKEN; YouTube metadata search remains in the section above."
     )
