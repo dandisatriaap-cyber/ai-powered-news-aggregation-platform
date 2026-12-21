@@ -4,6 +4,7 @@ __pycache__/
 .env
 .pytest_cache/
 .coverage
+data/*.db
 dist/
 build/
 *.egg-info/
