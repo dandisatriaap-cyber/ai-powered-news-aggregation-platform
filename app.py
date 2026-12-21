@@ -472,3 +472,41 @@ with tab_media:
         "(.gov, .gc.ca, .canada.ca, .europa.eu, .nato.int, .un.org and .gov.uk/.gov.au). "
         "Other domains require an explicit NEWSCOPE_MEDIA_ALLOWED_DOMAINS allowlist entry."
     )
+
+    st.divider()
+    st.subheader("🖼️ Extract images referenced by news articles")
+    if news_results:
+        article_options = {
+            f"{i + 1}. {item['title'][:100]} — {item['publisher']}": item
+            for i, item in enumerate(news_results[:30])
+        }
+        selected_article_media = st.selectbox(
+            "Choose a news article to inspect for image references",
+            list(article_options.keys()),
+            key="article_media_choice",
+        )
+        if st.button("Extract article image references", key="extract_article_images"):
+            try:
+                from src.article_media import extract_article_media
+                with st.spinner("Reading article metadata and image references..."):
+                    st.session_state["article_media_extracted"] = extract_article_media(
+                        article_options[selected_article_media]["url"]
+                    )
+                st.session_state["article_media_error"] = None
+            except Exception as exc:
+                st.session_state["article_media_error"] = str(exc)
+        if st.session_state.get("article_media_error"):
+            st.warning(st.session_state["article_media_error"])
+        extracted = st.session_state.get("article_media_extracted")
+        if extracted:
+            st.caption(
+                f"{extracted.get('title') or 'Article'} · "
+                f"{', '.join(extracted.get('authors', [])) or 'Author unavailable'} · "
+                f"{extracted.get('publish_date') or 'Date unavailable'}"
+            )
+            for image_url in extracted.get("images", []):
+                st.markdown(f"- [Open image reference]({image_url})")
+            st.info(extracted.get("note", "Check reuse rights before downloading."))
+    else:
+        st.caption("Run Multi-Source Search first to inspect images referenced by a news article.")
+
