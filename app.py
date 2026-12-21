@@ -6,6 +6,7 @@ from src.database import init_db, list_articles, article_count
 from src.ingest import refresh_all_feeds
 from src.intelligence import analyze_news, analyze_sector_impact, build_watchlist
 from src.summarizer import summarize_text
+from src.media_library import search_commons_media, search_youtube_videos, download_commons_batch
 
 st.set_page_config(page_title="NewsScope | Global Affairs Intelligence", page_icon="🌐", layout="wide")
 init_db()
@@ -177,3 +178,128 @@ with tab_monitor:
                 else:
                     st.caption("No matching stories in the stored dataset yet.")
     st.caption("Counts reflect keyword matches in the latest 500 locally stored articles, not a complete real-time event feed. Fetch news regularly to refresh the monitor.")
+
+
+with tab_media:
+    st.subheader("Media Research & Bulk Downloader")
+    st.write("Find relevant images and video files with source and license metadata. Bulk downloads are restricted to eligible openly licensed Wikimedia Commons files.")
+    media_query = st.text_input(
+        "Media search topic",
+        value=query or "Canada US trade summit",
+        key="media_search_query",
+        help="Try topics such as Canada US tariff, NATO summit, Ukraine reconstruction, oil pipeline, or central bank.",
+    )
+    media_col1, media_col2 = st.columns(2)
+    with media_col1:
+        if st.button("Search licensed images", type="primary", key="search_commons_images"):
+            with st.spinner("Searching Wikimedia Commons..."):
+                try:
+                    st.session_state["commons_images"] = search_commons_media(media_query, "image", 40)
+                    st.session_state["commons_image_error"] = None
+                except Exception as exc:
+                    st.session_state["commons_image_error"] = str(exc)
+        if st.session_state.get("commons_image_error"):
+            st.error(st.session_state["commons_image_error"])
+        image_rows = st.session_state.get("commons_images", [])
+        if image_rows:
+            st.success(f"{len(image_rows)} eligible image candidates found.")
+            image_labels = {
+                f"{i+1}. {item['title']} | {item['license']} | {item.get('artist','')[:45]}": i
+                for i, item in enumerate(image_rows)
+            }
+            chosen_labels = st.multiselect(
+                "Select images for batch download",
+                list(image_labels.keys()),
+                key="selected_commons_images",
+            )
+            for label, idx in list(image_labels.items())[:12]:
+                item = image_rows[idx]
+                st.markdown(f"- **{item['title']}** · {item['license']} · [source page]({item['page_url']})")
+            if chosen_labels and st.button("Download selected images + attribution", key="download_commons_images"):
+                chosen = [image_rows[image_labels[label]] for label in chosen_labels]
+                try:
+                    archive = download_commons_batch(chosen)
+                    with open(archive, "rb") as handle:
+                        st.download_button(
+                            "Download ZIP with media and source manifest",
+                            data=handle.read(),
+                            file_name=archive.split("/")[-1].split("\\\\")[-1],
+                            mime="application/zip",
+                            key="download_images_zip",
+                        )
+                except Exception as exc:
+                    st.error(f"Batch download failed: {exc}")
+        else:
+            st.caption("Search for images to see candidates.")
+    with media_col2:
+        if st.button("Search Commons video files", key="search_commons_videos"):
+            with st.spinner("Searching Wikimedia Commons video files..."):
+                try:
+                    st.session_state["commons_videos"] = search_commons_media(media_query, "video", 40)
+                    st.session_state["commons_video_error"] = None
+                except Exception as exc:
+                    st.session_state["commons_video_error"] = str(exc)
+        if st.session_state.get("commons_video_error"):
+            st.error(st.session_state["commons_video_error"])
+        video_rows = st.session_state.get("commons_videos", [])
+        if video_rows:
+            st.success(f"{len(video_rows)} eligible video candidates found.")
+            video_labels = {
+                f"{i+1}. {item['title']} | {item['license']}": i
+                for i, item in enumerate(video_rows)
+            }
+            chosen_video_labels = st.multiselect(
+                "Select videos for batch download",
+                list(video_labels.keys()),
+                key="selected_commons_videos",
+            )
+            for item in video_rows[:12]:
+                st.markdown(f"- **{item['title']}** · {item['license']} · [source page]({item['page_url']})")
+            if chosen_video_labels and st.button("Download selected videos + attribution", key="download_commons_videos"):
+                chosen = [video_rows[video_labels[label]] for label in chosen_video_labels]
+                try:
+                    archive = download_commons_batch(chosen)
+                    with open(archive, "rb") as handle:
+                        st.download_button(
+                            "Download ZIP with videos and source manifest",
+                            data=handle.read(),
+                            file_name=archive.split("/")[-1].split("\\\\")[-1],
+                            mime="application/zip",
+                            key="download_videos_zip",
+                        )
+                except Exception as exc:
+                    st.error(f"Batch download failed: {exc}")
+        else:
+            st.caption("Search for openly licensed video files to see candidates.")
+
+    st.divider()
+    st.markdown("**Government and institutional YouTube channels**")
+    st.write("Search official-channel video metadata and open the original YouTube video. NewsScope does not download YouTube audiovisual files.")
+    yt_query = st.text_input(
+        "YouTube search",
+        value="Canada government trade policy",
+        key="youtube_media_query",
+    )
+    if st.button("Find YouTube videos", key="search_youtube_media"):
+        try:
+            st.session_state["youtube_results"] = search_youtube_videos(yt_query, 15)
+            st.session_state["youtube_error"] = None
+        except Exception as exc:
+            st.session_state["youtube_error"] = str(exc)
+    if st.session_state.get("youtube_error"):
+        st.warning(st.session_state["youtube_error"])
+        st.caption("Set YOUTUBE_API_KEY in your environment to enable YouTube Data API search.")
+    for item in st.session_state.get("youtube_results", []):
+        with st.container(border=True):
+            st.markdown(f"**{item['title']}**")
+            st.caption(f"{item['channel']} · {item['published_at']}")
+            st.write(item["description"])
+            st.link_button("Watch on YouTube ↗", item["url"])
+
+    st.info(
+        "Copyright guardrails: publisher news photos/videos are not automatically copied. "
+        "YouTube results are links/metadata only. Commons downloads are limited to recognized "
+        "CC0, Public Domain, CC BY and CC BY-SA licenses; verify each file's license and attribution "
+        "before reuse. Other government media portals can be added as separate adapters after their "
+        "download and reuse terms are checked."
+    )
