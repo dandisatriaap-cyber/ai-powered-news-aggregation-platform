@@ -1,60 +1,74 @@
-# AI-Powered News Aggregation Platform
+# NewsScope — AI-Powered News Aggregation Platform
 
-An early-stage research project exploring how to collect, organize, and summarize recent news from permitted sources while preserving source attribution and respecting media rights.
+NewsScope is a local news research dashboard that collects article metadata from configured RSS feeds, stores records in SQLite, prevents duplicate URLs, and provides search, publisher/category filters, and optional AI-assisted summaries.
 
-## Project status
+## Features
+- RSS ingestion from configurable sources
+- SQLite persistence
+- URL-based duplicate prevention
+- Keyword-based topic categorization
+- Search by title, publisher, or feed excerpt
+- Optional OpenAI-compatible summarization API
+- Source-first reading: each item links to its original publisher
 
-**Prototype / initial scaffold.** This repository contains project documentation and a minimal RSS ingestion example. It is not a production news platform and does not claim to automatically determine whether every item is legally reusable.
-
-## Goals
-
-- Collect article metadata from public RSS feeds and approved APIs.
-- Normalize titles, publishers, publication dates, canonical URLs, and summaries.
-- Support search, topic categorization, and AI-assisted summarization in later iterations.
-- Preserve attribution and link readers to the original publisher.
-- Handle images and videos through source links, authorized embeds, or explicitly licensed assets rather than copying and rehosting copyrighted media without permission.
-
-## Copyright and media-use principles
-
-1. Prefer official publisher APIs and RSS feeds, and follow their terms.
-2. Store metadata and short excerpts only where permitted.
-3. Link to the original article and clearly identify its publisher.
-4. Do not download or rehost images/videos unless the applicable license or written permission allows it.
-5. Record license, attribution, and source information for any media that is included.
-6. Treat automated checks as assistance, not as a legal guarantee. Review rights and terms before publication.
-
-## Quick start
-
-Requires Python 3.10+.
+## Run locally
+Requires Python 3.10 or newer.
 
 ```bash
+git clone https://github.com/dandisatriaap-cyber/ai-powered-news-aggregation-platform.git
+cd ai-powered-news-aggregation-platform
 python -m venv .venv
-# Windows PowerShell:
+# Windows PowerShell
 .venv\\Scripts\\Activate.ps1
-# macOS/Linux:
+# macOS/Linux
 source .venv/bin/activate
-
 pip install -r requirements.txt
-python -m src.main
+streamlit run app.py
 ```
 
-The example reads the configured RSS feeds and prints normalized article metadata. It does not download media.
+Open the local URL printed by Streamlit (usually http://localhost:8501), then click Fetch latest news.
 
-## Configuration
+## Optional AI summaries
+RSS ingestion and extractive summaries work without an API key. To enable model-generated summaries, set these environment variables before starting Streamlit. Never commit credentials.
 
-Edit `config/feeds.yaml` to add or remove RSS feed URLs. Use feeds you are authorized to access and respect each publisher's terms.
+PowerShell example:
+```powershell
+$env:OPENAI_API_KEY="your-api-key"
+$env:OPENAI_MODEL="gpt-4o-mini"
+streamlit run app.py
+```
 
-## Planned roadmap
+For an OpenAI-compatible provider, optionally set OPENAI_BASE_URL.
 
-- [x] Initial project structure and documentation
-- [x] Basic RSS metadata ingestion example
-- [ ] Persistent storage and deduplication
-- [ ] Search and topic classification
-- [ ] AI-assisted summaries with source citations
-- [ ] Rights and attribution metadata workflow
-- [ ] Web interface and review queue
-- [ ] Tests, monitoring, and deployment
+## Configure feeds
+Edit config/feeds.yaml. Use official RSS feeds or APIs you are authorized to access, and follow publisher terms.
+
+## Copyright and media
+NewsScope stores feed metadata and feed-provided excerpts, and links readers to original publisher pages. It does not download or rehost article images or videos. Only display or embed media when the publisher permits it or an applicable license/permission allows it. Attribution and a source link do not by themselves grant permission to republish copyrighted content.
+
+## Project structure
+- app.py — Streamlit interface
+- config/feeds.yaml — RSS sources
+- src/database.py — SQLite persistence and search
+- src/ingest.py — RSS parsing and categorization
+- src/summarizer.py — optional AI and extractive summaries
+- tests/ — basic classification tests
+- data/ — local database created at runtime
+
+## Current limitations
+- RSS fields vary; some feeds may not provide excerpts or publication dates.
+- Categorization is a keyword baseline, not a trained classifier.
+- AI summaries require a separately configured API key and must be verified.
+- This is a local prototype, not a production service.
+
+## Roadmap
+- [x] RSS ingestion
+- [x] SQLite storage and URL deduplication
+- [x] Search and basic category filters
+- [x] Optional AI summarization integration
+- [ ] Feed health monitoring and expanded tests
+- [ ] Improved topic classification
+- [ ] Deployment and multi-user support
 
 ## Disclaimer
-
-This project is for research and educational development. It is not legal advice. The project owner is responsible for checking source terms, copyright rules, and applicable laws before using or publishing content.
+For research and educational use. Check source terms, copyright rules, and media licenses before reusing or publishing content. This project is not legal advice.
