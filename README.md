@@ -18,9 +18,10 @@ NewsScope is a source-first news research dashboard focused on international rel
 - Optional OpenAI-compatible AI-assisted summaries and structured story analysis (actors, interests, developments, implications, uncertainties)
 - Cross-sector impact analysis covering energy, automotive, manufacturing, technology, agriculture, finance, mining, defense, consumer sectors and construction
 - Geopolitical watchlist for Canada-US trade/CUSMA, Russia-Ukraine, Russia-Europe, macroeconomy, energy security and China-US competition
-- Media Research workspace for Commons image/video discovery and license-filtered batch ZIP downloads
+- Multi-source Media Research workspace: global publisher-news search through GDELT, recent public X post search, Commons image/video discovery and license-filtered batch ZIP downloads
 - Per-file JSON attribution sidecars and a CSV provenance manifest for downloaded Commons media
 - YouTube Data API metadata search for government/institutional videos (watch links only; no audiovisual downloads)
+- Query expansion for common sector terms such as farmers/agriculture, dairy, beef, wheat, trade and US/United States
 - Source-first reading: each item links to its original publisher
 
 ## Run locally
@@ -68,6 +69,24 @@ YouTube videos are opened on YouTube; NewsScope does not download or cache YouTu
 
 Downloaded files are written under `data/media/` and excluded from Git commits. Review each file's license page and attribution before publishing or redistributing it.
 
+## Multi-source search and API keys
+
+The Media Library's Multi-Source Search combines:
+- **GDELT** for indexed publisher articles across news sites. It returns article URLs and publisher-provided image references; it does not grant permission to reuse those images. Search window can be 7, 30 or 90 days.
+- **X API v2 Recent Search** for public posts, including posts with images/videos. It searches the most recent 7 days only. Set X_BEARER_TOKEN from an approved X Developer app. Search results are post text/metadata and original links; attached media is not bulk-downloaded.
+- **Wikimedia Commons** for images that pass the configured license allowlist. These are the only media files currently supported by the batch downloader.
+- **YouTube Data API** for video metadata and watch links only.
+
+PowerShell (set keys in the same terminal before starting Streamlit):
+```powershell
+$env:X_BEARER_TOKEN="your-x-api-bearer-token"
+$env:YOUTUBE_API_KEY="your-youtube-data-api-key"
+streamlit run app.py
+```
+
+For a useful agriculture search, try Canada farmers US, Canadian dairy tariffs, Alberta beef exports United States, or Canada US wheat trade. Query expansion adds related terms to the GDELT news search. It is a transparent keyword expansion, not semantic AI search; results still depend on each source's index and API access.
+
+X API access and pricing/limits depend on the developer plan. Recent Search covers only the previous seven days; full-archive search is a separate access tier. See the [X Search Posts documentation](https://docs.x.com/x-api/posts/search/introduction). GDELT is documented at [GDELT DOC API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/).
 ## Configure feeds
 Edit `config/feeds.yaml`. The current source mix includes CBC, BBC, The Guardian, NPR, the Federal Reserve, the Bank of Canada, Global Affairs Canada and NATO. RSS availability and publisher terms can change, so check feed health periodically and respect each publisher's terms.
 
@@ -82,6 +101,7 @@ NewsScope stores feed metadata and feed-provided excerpts, and links readers to 
 - `src/summarizer.py` — optional AI and extractive summaries
 - `src/intelligence.py` — structured story analysis, sector exposure mapping and watchlist monitoring
 - `src/media_library.py` — Wikimedia Commons discovery, license filtering, YouTube metadata search and batch downloads
+- `src/multisource_search.py` — GDELT publisher search, X Recent Search and transparent query expansion
 - `tests/` — topic-classification and database tests
 - `data/` — local database created at runtime
 
@@ -107,9 +127,31 @@ NewsScope stores feed metadata and feed-provided excerpts, and links readers to 
 - [ ] Improved multi-label topic classification
 - [x] Licensed Wikimedia Commons image/video search and bulk download with provenance manifests
 - [x] YouTube metadata discovery without video downloading
+- [x] GDELT publisher-news search and X recent public-post discovery (metadata/links only)
 - [ ] Official government media portal adapters with per-source rights checks
 - [ ] Article-level entity extraction and event timelines
 - [ ] Deployment and multi-user support
 
 ## Disclaimer
 For research and educational use. Check source terms, copyright rules and media licenses before reusing or publishing content. NewsScope is an aggregation and research prototype, not financial, investment or legal advice.
+
+## Rights-cleared bulk downloader (new)
+
+The Media Library includes an optional bulk URL downloader:
+- **gallery-dl** handles image/gallery URLs from supported sites.
+- **yt-dlp** handles video URLs from supported sites.
+- One URL per line, up to 25 URLs per batch.
+- The ZIP contains downloaded files and a CSV source manifest recording URL, downloader, result, file names, timestamp and the user's rights confirmation.
+- YouTube and X URLs are blocked by this generic downloader. Their search results remain metadata, preview and original links only.
+- Publisher domains are blocked by default. Official domains are not automatically assumed to be copyright-free: the user must confirm the rights and check the specific asset's terms.
+- Default accepted domain suffixes are limited to official/institutional domains. To add a domain after checking its terms, set `NEWSCOPE_MEDIA_ALLOWED_DOMAINS` as a comma-separated list, for example `media.example.org,agency.example.net`.
+
+Install/update downloader packages with:
+```powershell
+python -m pip install -r requirements.txt
+```
+
+The downloader is a user-triggered tool, not a background crawler. It does not attempt to bypass logins, paywalls, DRM, platform restrictions or access controls.
+
+Newspaper4k is used to extract article metadata and discover image URL references from selected news articles. It does not download or grant reuse rights for publisher images. The extractor uses the project's SSRF protections; still review source URLs and publisher terms.
+
