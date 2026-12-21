@@ -9,3 +9,5 @@ dist/
 build/
 *.egg-info/
 .DS_Store
+# Downloaded media batches (keep out of public Git history)
+data/media/
