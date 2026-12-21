@@ -12,13 +12,62 @@ from src.media_library import search_commons_media, search_youtube_videos, downl
 from src.multisource_search import search_global_news, search_x_posts, expand_news_query
 
 st.set_page_config(page_title="NewsScope | Global Affairs Intelligence", page_icon="🌐", layout="wide")
+
+# ── NewsScope visual system ────────────────────────────────────────────────
+st.markdown("""
+<style>
+:root {
+  --ns-bg: #0b1220; --ns-panel: #111c2e; --ns-panel-2: #152238;
+  --ns-border: rgba(148, 163, 184, .16); --ns-text: #e8eef8;
+  --ns-muted: #91a1b8; --ns-cyan: #42d6d0; --ns-blue: #5b9cff;
+}
+.stApp { background: radial-gradient(ellipse at 55% -15%, #1b3150 0%, #0b1220 48%); color: var(--ns-text); }
+[data-testid="stHeader"] { background: rgba(11,18,32,.82); }
+[data-testid="stToolbar"] { right: 1rem; }
+.block-container { max-width: 1580px; padding-top: 2.1rem; padding-bottom: 4rem; }
+[data-testid="stSidebar"] { background: linear-gradient(180deg,#101c2e 0%,#0c1524 100%); border-right: 1px solid var(--ns-border); }
+[data-testid="stSidebar"] > div:first-child { padding-top: 1.8rem; }
+[data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 { color: #f2f6fc; letter-spacing: -.02em; }
+[data-testid="stSidebar"] label, [data-testid="stSidebar"] p { color: #b4c1d4; }
+h1,h2,h3 { letter-spacing: -.035em; color: #f4f7fc; }
+h1 { font-weight: 760 !important; }
+p, li { color: #c1ccdc; }
+small, [data-testid="stCaptionContainer"] { color: var(--ns-muted) !important; }
+div[data-testid="stMetric"] { background: linear-gradient(145deg,rgba(22,38,61,.96),rgba(16,28,45,.96)); border: 1px solid var(--ns-border); border-radius: 16px; padding: 17px 20px; box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+[data-testid="stMetricLabel"] { color: #9eafc5 !important; font-size: .78rem !important; text-transform: uppercase; letter-spacing: .09em; }
+[data-testid="stMetricValue"] { color: #f4f8ff !important; font-weight: 750; }
+[data-testid="stTabs"] [data-baseweb="tab-list"] { gap: 8px; border-bottom: 1px solid var(--ns-border); }
+[data-testid="stTabs"] button[role="tab"] { background: transparent; border-radius: 10px 10px 0 0; padding: 12px 15px; color: #9eafc5; font-weight: 600; }
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color: #6ee7df; border-bottom: 2px solid #42d6d0; background: rgba(66,214,208,.07); }
+.stButton > button, .stLinkButton > a, [data-testid="stDownloadButton"] button { border-radius: 10px; border: 1px solid rgba(91,156,255,.35); font-weight: 650; transition: all .18s ease; }
+.stButton > button[kind="primary"] { background: linear-gradient(100deg,#167e91,#286ac2); border: 0; color: white; box-shadow: 0 7px 20px rgba(26,126,163,.2); }
+.stButton > button:hover, .stLinkButton > a:hover { border-color: #42d6d0; transform: translateY(-1px); }
+input, textarea, [data-baseweb="select"] > div { border-radius: 10px !important; }
+[data-testid="stVerticalBlockBorderWrapper"] { border-color: var(--ns-border) !important; border-radius: 14px !important; background: rgba(17,28,46,.62); }
+[data-testid="stExpander"] { border: 1px solid var(--ns-border); border-radius: 12px; background: rgba(17,28,46,.45); }
+hr { border-color: var(--ns-border) !important; }
+.ns-hero { position: relative; overflow: hidden; padding: 27px 30px 25px; margin: 0 0 22px; border: 1px solid rgba(117,160,210,.2); border-radius: 20px; background: linear-gradient(112deg,rgba(22,44,70,.98),rgba(15,29,48,.93) 62%,rgba(20,54,70,.88)); box-shadow: 0 18px 55px rgba(0,0,0,.18); }
+.ns-hero:after { content:""; position:absolute; width:280px; height:280px; right:-85px; top:-145px; border:1px solid rgba(66,214,208,.18); border-radius:50%; box-shadow:0 0 0 28px rgba(66,214,208,.025),0 0 0 58px rgba(66,214,208,.02); }
+.ns-kicker { color:#70e1dc; font-size:.72rem; font-weight:750; letter-spacing:.16em; text-transform:uppercase; margin-bottom:10px; }
+.ns-title { color:#f7faff; font-size:2.45rem; line-height:1.08; font-weight:800; letter-spacing:-.055em; margin:0; }
+.ns-subtitle { color:#b5c6da; font-size:.98rem; margin-top:10px; max-width:900px; line-height:1.6; }
+.ns-status { display:inline-flex; align-items:center; gap:8px; color:#b9d5df; font-size:.75rem; border:1px solid rgba(66,214,208,.25); background:rgba(66,214,208,.08); border-radius:999px; padding:6px 11px; margin-top:17px; }
+.ns-dot { width:7px; height:7px; background:#42d6d0; border-radius:50%; box-shadow:0 0 10px #42d6d0; }
+.ns-section-kicker { color:#6edbd6; font-size:.7rem; font-weight:750; letter-spacing:.14em; text-transform:uppercase; margin-bottom:4px; }
+@media (max-width: 800px) { .block-container { padding:1rem 1rem 3rem; } .ns-hero {padding:22px;} .ns-title {font-size:1.9rem;} }
+</style>
+""", unsafe_allow_html=True)
+
 init_db()
 
-st.title("🌐 NewsScope")
-st.caption(
-    "Global affairs and economic intelligence: Canada-US relations, trade, "
-    "geopolitics, conflict, macroeconomics and strategic industries."
-)
+st.markdown("""
+<div class="ns-hero">
+  <div class="ns-kicker">Global Affairs · Economics · Strategic Intelligence</div>
+  <div class="ns-title">NewsScope <span style="color:#66d9d3">/</span> Intelligence</div>
+  <div class="ns-subtitle">A unified intelligence workspace for tracking Canada–US relations, global trade, geopolitical developments, conflict, macroeconomic signals and strategic industries.</div>
+  <div class="ns-status"><span class="ns-dot"></span> Research workspace <span style="opacity:.55">·</span> Source-first analysis</div>
+</div>
+""", unsafe_allow_html=True)
 
 with st.sidebar:
     st.header("News controls")
@@ -46,10 +95,10 @@ with st.sidebar:
     st.caption("Articles link to original publishers. News media is not copied or rehosted.")
 
 total = article_count()
-a, b, c = st.columns(3)
-a.metric("Articles stored", total)
-b.metric("Publisher filter", "All" if source == "All sources" else source)
-c.metric("Intelligence modules", "3")
+a, b, c = st.columns(3, gap="medium")
+a.metric("Articles in library", total, help="Articles stored in your local NewsScope database")
+b.metric("Active publisher scope", "All sources" if source == "All sources" else source)
+c.metric("Intelligence modules", "03", help="AI analysis, sector impact and geopolitical monitoring")
 
 articles = list_articles(
     query=query or None,
