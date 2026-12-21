@@ -18,6 +18,9 @@ NewsScope is a source-first news research dashboard focused on international rel
 - Optional OpenAI-compatible AI-assisted summaries and structured story analysis (actors, interests, developments, implications, uncertainties)
 - Cross-sector impact analysis covering energy, automotive, manufacturing, technology, agriculture, finance, mining, defense, consumer sectors and construction
 - Geopolitical watchlist for Canada-US trade/CUSMA, Russia-Ukraine, Russia-Europe, macroeconomy, energy security and China-US competition
+- Media Research workspace for Commons image/video discovery and license-filtered batch ZIP downloads
+- Per-file JSON attribution sidecars and a CSV provenance manifest for downloaded Commons media
+- YouTube Data API metadata search for government/institutional videos (watch links only; no audiovisual downloads)
 - Source-first reading: each item links to its original publisher
 
 ## Run locally
@@ -49,6 +52,22 @@ streamlit run app.py
 
 For an OpenAI-compatible provider, optionally set OPENAI_BASE_URL.
 
+## Media research and bulk downloads
+
+The Media Library tab can search Wikimedia Commons for images and video files. Batch downloads are restricted to files whose machine-readable license label matches CC0, Public Domain, CC BY or CC BY-SA variants supported by the allowlist. Each ZIP contains the media files, per-file attribution JSON and an attribution CSV manifest.
+
+YouTube search is metadata/link-only. Set a YouTube Data API key before launching Streamlit:
+
+PowerShell:
+```powershell
+$env:YOUTUBE_API_KEY="your-youtube-data-api-key"
+streamlit run app.py
+```
+
+YouTube videos are opened on YouTube; NewsScope does not download or cache YouTube audiovisual files. Publisher news media and government-website files are not bulk-downloaded unless an approved license/permission is available. Some government portals contain third-party material, so government ownership alone is not treated as proof of reuse rights.
+
+Downloaded files are written under `data/media/` and excluded from Git commits. Review each file's license page and attribution before publishing or redistributing it.
+
 ## Configure feeds
 Edit `config/feeds.yaml`. The current source mix includes CBC, BBC, The Guardian, NPR, the Federal Reserve, the Bank of Canada, Global Affairs Canada and NATO. RSS availability and publisher terms can change, so check feed health periodically and respect each publisher's terms.
 
@@ -62,6 +81,7 @@ NewsScope stores feed metadata and feed-provided excerpts, and links readers to 
 - `src/ingest.py` — RSS parsing and topic classification
 - `src/summarizer.py` — optional AI and extractive summaries
 - `src/intelligence.py` — structured story analysis, sector exposure mapping and watchlist monitoring
+- `src/media_library.py` — Wikimedia Commons discovery, license filtering, YouTube metadata search and batch downloads
 - `tests/` — topic-classification and database tests
 - `data/` — local database created at runtime
 
@@ -85,6 +105,9 @@ NewsScope stores feed metadata and feed-provided excerpts, and links readers to 
 - [x] Cross-sector impact screening with AI-assisted and rule-based modes
 - [x] Geopolitical and macroeconomic watchlist monitor
 - [ ] Improved multi-label topic classification
+- [x] Licensed Wikimedia Commons image/video search and bulk download with provenance manifests
+- [x] YouTube metadata discovery without video downloading
+- [ ] Official government media portal adapters with per-source rights checks
 - [ ] Article-level entity extraction and event timelines
 - [ ] Deployment and multi-user support
 
