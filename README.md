@@ -1,14 +1,21 @@
-# NewsScope — AI-Powered News Aggregation Platform
+# NewsScope — Global Affairs & Economic Intelligence
 
-NewsScope is a local news research dashboard that collects article metadata from configured RSS feeds, stores records in SQLite, prevents duplicate URLs, and provides search, publisher/category filters, and optional AI-assisted summaries.
+NewsScope is a source-first news research dashboard focused on international relations, geopolitical risk and the global economy. Its initial coverage priorities are Canada-US relations, trade policy, Russia-Ukraine and European security, macroeconomics, financial markets, and strategic sectors.
+
+## Coverage priorities
+- **Canada-US relations:** tariffs, CUSMA/USMCA, border policy, bilateral diplomacy, cross-border industries and supply chains.
+- **Trade and supply chains:** trade agreements, protectionism, sanctions, imports/exports, logistics and industrial policy.
+- **Geopolitics and security:** Russia-Ukraine, European security, NATO, diplomacy, sanctions and major-power relations.
+- **Macroeconomy:** inflation, GDP, interest rates, central-bank decisions, employment, fiscal policy and public debt.
+- **Strategic sectors:** energy, critical minerals, manufacturing, automotive, technology, banking, agriculture and climate.
 
 ## Features
-- RSS ingestion from configurable sources
-- SQLite persistence
-- URL-based duplicate prevention
-- Keyword-based topic categorization
-- Search by title, publisher, or feed excerpt
-- Optional OpenAI-compatible summarization API
+- Curated RSS ingestion from Canadian, international and institutional sources
+- SQLite persistence and URL-based duplicate prevention
+- Keyword-based topic classification across policy and economic sectors
+- Search by headline, publisher or feed excerpt
+- Publisher and topic filters
+- Optional OpenAI-compatible AI-assisted summaries
 - Source-first reading: each item links to its original publisher
 
 ## Run locally
@@ -26,7 +33,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Open the local URL printed by Streamlit (usually http://localhost:8501), then click Fetch latest news.
+Open the local URL printed by Streamlit (usually http://localhost:8501), then click **Fetch latest news**.
 
 ## Optional AI summaries
 RSS ingestion and extractive summaries work without an API key. To enable model-generated summaries, set these environment variables before starting Streamlit. Never commit credentials.
@@ -41,34 +48,37 @@ streamlit run app.py
 For an OpenAI-compatible provider, optionally set OPENAI_BASE_URL.
 
 ## Configure feeds
-Edit config/feeds.yaml. Use official RSS feeds or APIs you are authorized to access, and follow publisher terms.
+Edit `config/feeds.yaml`. The current source mix includes CBC, BBC, The Guardian, NPR, the Federal Reserve, the Bank of Canada, Global Affairs Canada and NATO. RSS availability and publisher terms can change, so check feed health periodically and respect each publisher's terms.
 
 ## Copyright and media
 NewsScope stores feed metadata and feed-provided excerpts, and links readers to original publisher pages. It does not download or rehost article images or videos. Only display or embed media when the publisher permits it or an applicable license/permission allows it. Attribution and a source link do not by themselves grant permission to republish copyrighted content.
 
 ## Project structure
-- app.py — Streamlit interface
-- config/feeds.yaml — RSS sources
-- src/database.py — SQLite persistence and search
-- src/ingest.py — RSS parsing and categorization
-- src/summarizer.py — optional AI and extractive summaries
-- tests/ — basic classification tests
-- data/ — local database created at runtime
+- `app.py` — Streamlit research dashboard
+- `config/feeds.yaml` — curated RSS sources
+- `src/database.py` — SQLite persistence and search
+- `src/ingest.py` — RSS parsing and topic classification
+- `src/summarizer.py` — optional AI and extractive summaries
+- `tests/` — topic-classification and database tests
+- `data/` — local database created at runtime
 
 ## Current limitations
-- RSS fields vary; some feeds may not provide excerpts or publication dates.
-- Categorization is a keyword baseline, not a trained classifier.
-- AI summaries require a separately configured API key and must be verified.
+- RSS fields and feed availability vary by publisher.
+- Topic classification is a transparent keyword baseline, not a trained classifier; an article may fit more than one sector.
+- Feed coverage is not exhaustive and should not be treated as a complete or neutral account of world events.
+- AI summaries require a separately configured API key and must be verified against original reporting.
 - This is a local prototype, not a production service.
 
 ## Roadmap
 - [x] RSS ingestion
 - [x] SQLite storage and URL deduplication
-- [x] Search and basic category filters
+- [x] Search and publisher/topic filters
 - [x] Optional AI summarization integration
+- [x] Initial focus on geopolitics and macroeconomics
 - [ ] Feed health monitoring and expanded tests
-- [ ] Improved topic classification
+- [ ] Improved multi-label topic classification
+- [ ] Article-level entity extraction and event timelines
 - [ ] Deployment and multi-user support
 
 ## Disclaimer
-For research and educational use. Check source terms, copyright rules, and media licenses before reusing or publishing content. This project is not legal advice.
+For research and educational use. Check source terms, copyright rules and media licenses before reusing or publishing content. NewsScope is an aggregation and research prototype, not financial, investment or legal advice.
