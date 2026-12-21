@@ -15,7 +15,9 @@ NewsScope is a source-first news research dashboard focused on international rel
 - Keyword-based topic classification across policy and economic sectors
 - Search by headline, publisher or feed excerpt
 - Publisher and topic filters
-- Optional OpenAI-compatible AI-assisted summaries
+- Optional OpenAI-compatible AI-assisted summaries and structured story analysis (actors, interests, developments, implications, uncertainties)
+- Cross-sector impact analysis covering energy, automotive, manufacturing, technology, agriculture, finance, mining, defense, consumer sectors and construction
+- Geopolitical watchlist for Canada-US trade/CUSMA, Russia-Ukraine, Russia-Europe, macroeconomy, energy security and China-US competition
 - Source-first reading: each item links to its original publisher
 
 ## Run locally
@@ -59,6 +61,7 @@ NewsScope stores feed metadata and feed-provided excerpts, and links readers to 
 - `src/database.py` — SQLite persistence and search
 - `src/ingest.py` — RSS parsing and topic classification
 - `src/summarizer.py` — optional AI and extractive summaries
+- `src/intelligence.py` — structured story analysis, sector exposure mapping and watchlist monitoring
 - `tests/` — topic-classification and database tests
 - `data/` — local database created at runtime
 
@@ -66,7 +69,9 @@ NewsScope stores feed metadata and feed-provided excerpts, and links readers to 
 - RSS fields and feed availability vary by publisher.
 - Topic classification is a transparent keyword baseline, not a trained classifier; an article may fit more than one sector.
 - Feed coverage is not exhaustive and should not be treated as a complete or neutral account of world events.
-- AI summaries require a separately configured API key and must be verified against original reporting.
+- AI summaries and structured analysis require a separately configured API key. Without one, conservative rule-based fallbacks are shown.
+- Sector exposure is a screening aid, not a causal model, forecast or investment signal.
+- The monitor scans only the latest 500 articles stored locally and depends on feed refreshes; it is not a real-time alerting service.
 - This is a local prototype, not a production service.
 
 ## Roadmap
@@ -76,6 +81,9 @@ NewsScope stores feed metadata and feed-provided excerpts, and links readers to 
 - [x] Optional AI summarization integration
 - [x] Initial focus on geopolitics and macroeconomics
 - [ ] Feed health monitoring and expanded tests
+- [x] Structured AI news analysis with cautious fallback
+- [x] Cross-sector impact screening with AI-assisted and rule-based modes
+- [x] Geopolitical and macroeconomic watchlist monitor
 - [ ] Improved multi-label topic classification
 - [ ] Article-level entity extraction and event timelines
 - [ ] Deployment and multi-user support
