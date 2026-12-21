@@ -25,3 +25,8 @@ def test_allows_official_domains_and_explicit_allowlist():
 
 def test_rejects_unapproved_publisher_domain():
     assert not validate_media_url("https://www.reuters.com/world/story.jpg")[0]
+
+
+def test_rejects_private_ip_and_local_hostnames():
+    assert not validate_media_url("https://127.0.0.1/file.jpg", {"127.0.0.1"})[0]
+    assert not validate_media_url("https://media.local/file.jpg", {"media.local"})[0]
