@@ -4,6 +4,7 @@ import streamlit as st
 
 from src.database import init_db, list_articles, article_count
 from src.ingest import refresh_all_feeds
+from src.intelligence import analyze_news, analyze_sector_impact, build_watchlist
 from src.summarizer import summarize_text
 
 st.set_page_config(page_title="NewsScope | Global Affairs Intelligence", page_icon="🌐", layout="wide")
@@ -31,19 +32,11 @@ with st.sidebar:
     sources = ["All sources"] + list_articles(distinct="publishers")
     source = st.selectbox("Publisher", sources)
     categories = [
-        "All topics",
-        "Canada-US Relations",
-        "Trade & Supply Chains",
-        "Geopolitics & Diplomacy",
-        "War & Defense",
-        "Macroeconomy",
-        "Global Economy & Business",
-        "Energy & Resources",
-        "Technology & Industry",
-        "Finance & Banking",
-        "Agriculture & Food",
-        "Climate & Environment",
-        "Other",
+        "All topics", "Canada-US Relations", "Trade & Supply Chains",
+        "Geopolitics & Diplomacy", "War & Defense", "Macroeconomy",
+        "Global Economy & Business", "Energy & Resources",
+        "Technology & Industry", "Finance & Banking", "Agriculture & Food",
+        "Climate & Environment", "Other",
     ]
     category = st.selectbox("Topic / sector", categories)
     st.caption("Articles link to original publishers. News media is not copied or rehosted.")
@@ -52,7 +45,7 @@ total = article_count()
 a, b, c = st.columns(3)
 a.metric("Articles stored", total)
 b.metric("Publisher filter", "All" if source == "All sources" else source)
-c.metric("Coverage focus", "Global affairs + economy")
+c.metric("Intelligence modules", "3")
 
 articles = list_articles(
     query=query or None,
@@ -60,27 +53,127 @@ articles = list_articles(
     category=None if category == "All topics" else category,
     limit=100,
 )
+all_articles = list_articles(limit=500)
 
-st.subheader("Latest coverage")
-if not articles:
-    st.info("No articles found yet. Click Fetch latest news in the sidebar.")
-else:
-    for article in articles:
-        with st.container(border=True):
-            left, right = st.columns([5, 1])
-            with left:
-                st.markdown(f"**{article['title']}**")
-                st.caption(
-                    f"{article['publisher']} · "
-                    f"{article['published_at'] or 'Date unavailable'} · "
-                    f"{article['category']}"
+tab_news, tab_analysis, tab_impact, tab_monitor = st.tabs([
+    "📰 News feed", "🧠 AI News Analysis", "🏭 Cross-Sector Impact", "📡 Geopolitical Monitor"
+])
+
+with tab_news:
+    st.subheader("Latest coverage")
+    if not articles:
+        st.info("No articles found yet. Click Fetch latest news in the sidebar.")
+    else:
+        for article in articles:
+            with st.container(border=True):
+                left, right = st.columns([5, 1])
+                with left:
+                    st.markdown(f"**{article['title']}**")
+                    st.caption(
+                        f"{article['publisher']} · "
+                        f"{article['published_at'] or 'Date unavailable'} · "
+                        f"{article['category']}"
+                    )
+                with right:
+                    st.link_button("Read original ↗", article["url"], use_container_width=True)
+                if article.get("summary"):
+                    st.write(article["summary"][:650] + ("..." if len(article["summary"]) > 650 else ""))
+                with st.expander("Quick summary"):
+                    if st.button("Generate summary", key=f"summary_{article['id']}"):
+                        with st.spinner("Preparing summary..."):
+                            st.write(summarize_text(article.get("summary") or article["title"]))
+                    st.caption("Summaries are assistive. Verify claims against the original article.")
+
+with tab_analysis:
+    st.subheader("AI News Analysis")
+    st.write("Break down a story into its summary, actors, interests, key developments, implications and uncertainties.")
+    if not all_articles:
+        st.info("Fetch news first to enable article analysis.")
+    else:
+        selected = st.selectbox(
+            "Choose an article",
+            all_articles,
+            format_func=lambda x: f"{x['title']} — {x['publisher']}",
+            key="analysis_article",
+        )
+        st.caption(f"Source: {selected['publisher']} · {selected['published_at'] or 'Date unavailable'}")
+        st.link_button("Open original article ↗", selected["url"])
+        if st.button("Analyze selected story", type="primary", key="run_news_analysis"):
+            with st.spinner("Analyzing the available headline and RSS excerpt..."):
+                st.session_state["news_analysis_result"] = analyze_news(
+                    selected["title"], selected.get("summary") or ""
                 )
-            with right:
-                st.link_button("Read original ↗", article["url"], use_container_width=True)
-            if article.get("summary"):
-                st.write(article["summary"][:650] + ("..." if len(article["summary"]) > 650 else ""))
-            with st.expander("Research tools"):
-                if st.button("Generate summary", key=f"summary_{article['id']}"):
-                    with st.spinner("Preparing summary..."):
-                        st.write(summarize_text(article.get("summary") or article["title"]))
-                st.caption("AI summaries are assistive. Verify claims against the original article.")
+        result = st.session_state.get("news_analysis_result")
+        if result:
+            st.info(f"Analysis mode: {result.get('mode', 'AI-assisted / fallback')} · Confidence: {result.get('confidence', 'Not rated')}")
+            st.markdown("**Executive summary**")
+            st.write(result.get("summary", "No summary returned."))
+            for key, heading in [
+                ("actors", "Actors involved"),
+                ("interests", "Possible interests"),
+                ("developments", "Key developments"),
+                ("implications", "Potential implications"),
+                ("uncertainties", "Uncertainties and information gaps"),
+            ]:
+                values = result.get(key, [])
+                if values:
+                    st.markdown(f"**{heading}**")
+                    for item in values:
+                        st.markdown(f"- {item}")
+            st.caption("The model only sees the headline and RSS excerpt, not necessarily the full article. Verify every material claim against original reporting.")
+
+with tab_impact:
+    st.subheader("Cross-Sector Impact Analysis")
+    st.write("Explore how a geopolitical or economic event could transmit through industries and macroeconomic channels.")
+    topic = st.text_area(
+        "Describe the event or scenario",
+        value="A deterioration in Canada-US trade relations, including new tariffs and uncertainty around CUSMA.",
+        height=100,
+        key="impact_topic",
+    )
+    impact_articles = all_articles
+    if st.button("Analyze sector exposure", type="primary", key="run_impact"):
+        with st.spinner("Mapping potential sector and macroeconomic transmission channels..."):
+            st.session_state["impact_result"] = analyze_sector_impact(topic, impact_articles)
+    impact = st.session_state.get("impact_result")
+    if impact:
+        st.caption(f"Analysis mode: {impact.get('mode', 'Unknown')}")
+        st.markdown("**Event overview**")
+        st.write(impact.get("event_overview", ""))
+        for key, heading in [
+            ("direct_channels", "Direct transmission channels"),
+            ("macro_channels", "Macroeconomic channels"),
+            ("watch_indicators", "Indicators to monitor"),
+            ("caveats", "Limitations and caveats"),
+        ]:
+            values = impact.get(key, [])
+            if values:
+                st.markdown(f"**{heading}**")
+                for item in values:
+                    st.markdown(f"- {item}")
+        sector_rows = impact.get("sector_impacts", [])
+        if sector_rows:
+            st.markdown("**Potential sector exposure**")
+            for item in sector_rows:
+                with st.container(border=True):
+                    st.markdown(f"**{item.get('sector', 'Sector')}** · {item.get('direction', 'Unclear')} · {item.get('time_horizon', 'Unspecified')}")
+                    st.write(item.get("mechanism", ""))
+                    if item.get("evidence"):
+                        st.caption(f"Signals/evidence: {item['evidence']}")
+
+with tab_monitor:
+    st.subheader("Geopolitical & Macroeconomic Monitor")
+    st.write("A lightweight watchlist that scans the articles currently stored in your local NewsScope database.")
+    watchlist = build_watchlist(all_articles)
+    cols = st.columns(3)
+    for i, item in enumerate(watchlist):
+        with cols[i % 3]:
+            with st.container(border=True):
+                st.markdown(f"**{item['topic']}**")
+                st.metric("Matching articles", item["count"])
+                if item["latest"]:
+                    st.caption(f"Latest match: {item['latest']['title'][:105]}")
+                    st.link_button("Open latest ↗", item["latest"]["url"], key=f"monitor_{i}")
+                else:
+                    st.caption("No matching stories in the stored dataset yet.")
+    st.caption("Counts reflect keyword matches in the latest 500 locally stored articles, not a complete real-time event feed. Fetch news regularly to refresh the monitor.")
