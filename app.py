@@ -58,8 +58,8 @@ articles = list_articles(
 )
 all_articles = list_articles(limit=500)
 
-tab_news, tab_analysis, tab_impact, tab_monitor = st.tabs([
-    "📰 News feed", "🧠 AI News Analysis", "🏭 Cross-Sector Impact", "📡 Geopolitical Monitor"
+tab_news, tab_analysis, tab_impact, tab_monitor, tab_media = st.tabs([
+    "📰 News feed", "🧠 AI News Analysis", "🏭 Cross-Sector Impact", "📡 Geopolitical Monitor", "🎞️ Media Library"
 ])
 
 with tab_news:
