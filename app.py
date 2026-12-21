@@ -418,3 +418,57 @@ with tab_media:
         "Only eligible Wikimedia Commons assets are currently downloadable with attribution manifests. "
         "X search requires X_BEARER_TOKEN; YouTube metadata search remains in the section above."
     )
+
+
+    st.divider()
+    st.subheader("⬇️ Rights-Cleared Bulk Downloader")
+    st.write(
+        "Download a batch of image or video URLs from supported, explicitly approved domains. "
+        "This tool is for media you own, have licensed, or have permission to download."
+    )
+    st.caption(
+        "YouTube and X URLs are deliberately blocked in this downloader. Search results from those "
+        "platforms remain metadata/preview/original links only. Publisher URLs are blocked by default."
+    )
+    download_type = st.radio(
+        "Media type",
+        ["image", "video"],
+        horizontal=True,
+        key="approved_media_type",
+    )
+    download_urls = st.text_area(
+        "Source URLs (one URL per line)",
+        height=130,
+        placeholder="https://www.canada.ca/.../licensed-photo.jpg\\nhttps://www.canada.ca/.../licensed-video.mp4",
+        key="approved_media_urls",
+    )
+    rights_confirmed = st.checkbox(
+        "I confirm that I own these files or have checked the license/terms and have permission to download them.",
+        key="approved_media_rights",
+    )
+    if st.button("Start approved bulk download", type="primary", key="run_approved_bulk_download"):
+        try:
+            from src.media_downloader import download_approved_batch, parse_media_urls
+            urls = parse_media_urls(download_urls)
+            with st.spinner(f"Downloading approved {download_type} batch..."):
+                archive_path = download_approved_batch(urls, download_type, rights_confirmed)
+            st.session_state["approved_media_archive"] = archive_path
+            st.success(f"Batch package created: {Path(archive_path).name}")
+        except Exception as exc:
+            st.error(f"Bulk download could not be completed: {exc}")
+    approved_archive = st.session_state.get("approved_media_archive")
+    if approved_archive and Path(approved_archive).exists():
+        with open(approved_archive, "rb") as archive_file:
+            st.download_button(
+                "Download media ZIP + source manifest",
+                data=archive_file.read(),
+                file_name=Path(approved_archive).name,
+                mime="application/zip",
+                key="approved_media_zip_download",
+            )
+    st.caption(
+        "Install tools with: python -m pip install gallery-dl yt-dlp. "
+        "By default, only official government/institutional domains are accepted "
+        "(.gov, .gc.ca, .canada.ca, .europa.eu, .nato.int, .un.org and .gov.uk/.gov.au). "
+        "Other domains require an explicit NEWSCOPE_MEDIA_ALLOWED_DOMAINS allowlist entry."
+    )
