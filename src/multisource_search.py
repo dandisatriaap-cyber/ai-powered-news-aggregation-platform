@@ -77,11 +77,11 @@ def search_global_news(query: str, limit: int = 30, timespan: str = "30d") -> li
 
 def search_x_posts(query: str, limit: int = 30, media_type: str = "all") -> list[dict]:
     """Search recent public X posts. Requires an X API bearer token; returns metadata/links only."""
+    if not query.strip():
+        return []
     token = os.getenv("X_BEARER_TOKEN")
     if not token:
         raise RuntimeError("Set X_BEARER_TOKEN to enable X search. Create an app in the X Developer portal.")
-    if not query.strip():
-        return []
     x_query = query.strip()
     if media_type == "video":
         x_query += " has:videos"
