@@ -134,3 +134,22 @@ NewsScope stores feed metadata and feed-provided excerpts, and links readers to 
 
 ## Disclaimer
 For research and educational use. Check source terms, copyright rules and media licenses before reusing or publishing content. NewsScope is an aggregation and research prototype, not financial, investment or legal advice.
+
+## Rights-cleared bulk downloader (new)
+
+The Media Library includes an optional bulk URL downloader:
+- **gallery-dl** handles image/gallery URLs from supported sites.
+- **yt-dlp** handles video URLs from supported sites.
+- One URL per line, up to 25 URLs per batch.
+- The ZIP contains downloaded files and a CSV source manifest recording URL, downloader, result, file names, timestamp and the user's rights confirmation.
+- YouTube and X URLs are blocked by this generic downloader. Their search results remain metadata, preview and original links only.
+- Publisher domains are blocked by default. Official domains are not automatically assumed to be copyright-free: the user must confirm the rights and check the specific asset's terms.
+- Default accepted domain suffixes are limited to official/institutional domains. To add a domain after checking its terms, set `NEWSCOPE_MEDIA_ALLOWED_DOMAINS` as a comma-separated list, for example `media.example.org,agency.example.net`.
+
+Install/update downloader packages with:
+```powershell
+python -m pip install -r requirements.txt
+```
+
+The downloader is a user-triggered tool, not a background crawler. It does not attempt to bypass logins, paywalls, DRM, platform restrictions or access controls.
+
