@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import csv
-import io
+import ipaddress
 import os
 import re
 import shutil
@@ -24,8 +24,20 @@ PROCESS_TIMEOUT_SECONDS = 900
 
 def _host_allowed(host: str, allowed_domains: set[str]) -> bool:
     host = host.lower().rstrip(".")
-    if not host or host in BLOCKED_HOSTS or any(host.endswith("." + blocked) for blocked in BLOCKED_HOSTS):
+    if (
+        not host
+        or host in BLOCKED_HOSTS
+        or host in {"localhost", "metadata.google.internal"}
+        or host.endswith((".localhost", ".local", ".internal"))
+        or any(host.endswith("." + blocked) for blocked in BLOCKED_HOSTS)
+    ):
         return False
+    try:
+        address = ipaddress.ip_address(host)
+        if not address.is_global:
+            return False
+    except ValueError:
+        pass
     if host in allowed_domains or any(host.endswith("." + domain) for domain in allowed_domains):
         return True
     return any(host == suffix.lstrip(".") or host.endswith(suffix) for suffix in DEFAULT_ALLOWED_SUFFIXES)
@@ -63,10 +75,6 @@ def parse_media_urls(raw_text: str) -> list[str]:
         raise ValueError(f"Batch limit is {MAX_URLS_PER_BATCH} URLs.")
     return urls
 
-
-def _safe_name(value: str) -> str:
-    value = re.sub(r"[^A-Za-z0-9._-]+", "_", value or "media")
-    return value.strip("._")[:100] or "media"
 
 
 def download_approved_batch(
@@ -112,7 +120,7 @@ def download_approved_batch(
     target_dir.mkdir(parents=True, exist_ok=True)
     manifest_rows = list(errors)
 
-    for index, url in enumerate(validated, start=1):
+    for url in validated:
         before = {p.resolve() for p in target_dir.rglob("*") if p.is_file()}
         if media_type == "image":
             command = [executable, "--dest", str(target_dir), "--no-mtime", url]
