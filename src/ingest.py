@@ -30,7 +30,7 @@ CATEGORY_KEYWORDS = {
     "War & Defense": (
         "war", "warfare", "military", "defense", "defence", "weapon",
         "weapons", "missile", "missiles", "drone", "drones", "invasion",
-        "front line", "frontline", "ceasefire", "airstrike", "air strikes",
+        "front line", "frontline", "ceasefire", "airstrike", "air strikes", "attack", "attacks", "strike", "strikes",
         "arms", "nato", "troops",
     ),
     "Geopolitics & Diplomacy": (
