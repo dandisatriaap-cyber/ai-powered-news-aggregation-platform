@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import streamlit as st
 
 from src.database import init_db, list_articles, article_count
@@ -223,7 +225,7 @@ with tab_media:
                         st.download_button(
                             "Download ZIP with media and source manifest",
                             data=handle.read(),
-                            file_name=archive.split("/")[-1].split("\\\\")[-1],
+                            file_name=Path(archive).name,
                             mime="application/zip",
                             key="download_images_zip",
                         )
