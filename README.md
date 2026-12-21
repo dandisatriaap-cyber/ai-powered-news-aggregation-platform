@@ -19,7 +19,7 @@ git clone https://github.com/dandisatriaap-cyber/ai-powered-news-aggregation-pla
 cd ai-powered-news-aggregation-platform
 python -m venv .venv
 # Windows PowerShell
-.venv\\Scripts\\Activate.ps1
+.venv\Scripts\Activate.ps1
 # macOS/Linux
 source .venv/bin/activate
 pip install -r requirements.txt
