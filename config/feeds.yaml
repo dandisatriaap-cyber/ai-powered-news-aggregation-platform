@@ -1,9 +1,27 @@
+# Curated English-language sources for geopolitics, Canada-US relations and the global economy.
+# Feed availability and publisher terms can change; review them periodically.
 feeds:
+  - name: CBC News - Canada
+    url: https://www.cbc.ca/webfeed/rss/rss-canada
+  - name: CBC News - Business
+    url: https://www.cbc.ca/webfeed/rss/rss-business
+  - name: CBC News - World
+    url: https://www.cbc.ca/webfeed/rss/rss-world
   - name: BBC News - World
     url: https://feeds.bbci.co.uk/news/world/rss.xml
-  - name: NPR - News
-    url: https://feeds.npr.org/1001/rss.xml
   - name: The Guardian - World
     url: https://www.theguardian.com/world/rss
-  - name: NASA - Breaking News
-    url: https://www.nasa.gov/news-release/feed/
+  - name: The Guardian - Business
+    url: https://www.theguardian.com/business/rss
+  - name: NPR - World
+    url: https://feeds.npr.org/1004/rss.xml
+  - name: Federal Reserve - Press Releases
+    url: https://www.federalreserve.gov/feeds/press_all.xml
+  - name: Bank of Canada - Press Releases
+    url: https://www.bankofcanada.ca/content_type/press-releases/feed/
+  - name: Bank of Canada - Monetary Policy Report
+    url: https://www.bankofcanada.ca/content_type/mpr/feed/
+  - name: Global Affairs Canada - News
+    url: https://international.canada.ca/en/global-affairs/news/rss
+  - name: NATO - News
+    url: https://www.nato.int/cps/en/natohq/news.rss
